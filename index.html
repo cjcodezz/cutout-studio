@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cutout Studio — AI Background Remover</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✂️</text></svg>">
+</head>
+<body>
+<div class="bg-orbs"><span></span><span></span><span></span></div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">✂</div>
+    <div class="brand-text">
+      <strong>Cutout Studio</strong>
+      <span>AI background remover · runs in your browser</span>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span class="pill pill-live"><i class="dot"></i> 100% local · nothing uploaded</span>
+    <button id="themeToggle" class="icon-btn" title="Toggle theme">🌙</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="stage">
+    <div id="dropZone" class="dropzone">
+      <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
+      <div class="dz-inner">
+        <div class="dz-icon">
+          <svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <h1>Remove image backgrounds instantly</h1>
+        <p>Drag &amp; drop, paste, or click to browse. People, products, logos — one image or a whole batch.</p>
+        <div class="dz-buttons">
+          <button id="browseBtn" class="primary-btn">Choose images</button>
+          <button id="sampleBtn" class="soft-btn">Try a sample ✨</button>
+        </div>
+        <div class="dz-hint">AI cutout runs privately on your device — your images never leave the browser.</div>
+      </div>
+    </div>
+
+    <div id="viewer" class="viewer hidden">
+      <div class="viewer-head">
+        <div class="vh-title" id="vhName">image.png</div>
+        <div class="seg" id="viewModes">
+          <button data-mode="slider" class="active">Slider</button>
+          <button data-mode="side">Side&nbsp;by&nbsp;side</button>
+          <button data-mode="result">Result</button>
+        </div>
+      </div>
+
+      <div class="compare-wrap" id="compareWrap">
+        <div class="compare" id="compare">
+          <img id="afterImg" class="cmp-img checker" alt="cutout">
+          <div class="cmp-clip" id="cmpClip"><img id="beforeImg" class="cmp-img" alt="original"></div>
+          <div class="cmp-handle" id="cmpHandle"><span class="cmp-line"></span><span class="cmp-grip">⇔</span></div>
+          <div class="cmp-tag cmp-tag-l">Original</div>
+          <div class="cmp-tag cmp-tag-r">Cutout</div>
+        </div>
+        <div class="sidebyside hidden" id="sideBySide">
+          <figure><img id="sbsBefore" alt="original"><figcaption>Original</figcaption></figure>
+          <figure><img id="sbsAfter" class="checker" alt="cutout"><figcaption>Edited</figcaption></figure>
+        </div>
+        <div class="resultonly hidden" id="resultOnly">
+          <img id="resultImg" class="checker" alt="result">
+        </div>
+        <div class="vidprogress hidden" id="progOverlay">
+          <div class="vp-ring"><svg viewBox="0 0 120 120"><circle class="vp-bg" cx="60" cy="60" r="52"/><circle class="vp-fg" id="vpFg" cx="60" cy="60" r="52"/></svg><span id="vpPct">0%</span></div>
+          <div class="vp-label" id="vpLabel">Loading AI model…</div>
+          <div class="vp-hint">First run downloads the model once, then it’s cached &amp; instant.</div>
+        </div>
+
+        <!-- TOUCH-UP EDITOR -->
+        <div class="editor hidden" id="editor">
+          <div class="ed-bar">
+            <div class="seg small" id="edTool">
+              <button data-t="erase" class="active">🧽 Erase</button>
+              <button data-t="restore">↩ Restore</button>
+            </div>
+            <label class="ed-size">Brush
+              <input type="range" id="edSize" min="8" max="140" value="46">
+            </label>
+            <button id="edUndo" class="soft-btn sm">↶ Undo</button>
+            <div class="ctl-spacer"></div>
+            <span class="ed-hint">Paint to fix edges the AI missed</span>
+            <button id="edCancel" class="ghost-btn sm">Cancel</button>
+            <button id="edDone" class="primary-btn sm">Apply</button>
+          </div>
+          <div class="ed-canvaswrap checker" id="edWrap">
+            <canvas id="edCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTROL PANEL -->
+      <div class="controls" id="controls">
+        <div class="ctl-row">
+          <span class="ctl-lbl">Background</span>
+          <div class="seg small" id="bgMode">
+            <button data-m="transparent" class="active">None</button>
+            <button data-m="color">Color</button>
+            <button data-m="gradient">Gradient</button>
+            <button data-m="image">Image</button>
+            <button data-m="blur">Blur</button>
+          </div>
+          <div class="ctl-options" id="bgOptions"></div>
+        </div>
+        <div class="ctl-row">
+          <span class="ctl-lbl">Export size</span>
+          <select id="sizePreset" class="sel"></select>
+          <label class="switch"><input type="checkbox" id="shadowTog"><span class="track"></span>Drop shadow</label>
+          <div class="ctl-spacer"></div>
+          <button id="editBtn" class="soft-btn">✏️ Touch-up</button>
+          <button id="downloadBtn" class="primary-btn">Download PNG</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="side-card">
+      <div class="side-card-head">
+        <h2>Queue</h2>
+        <div class="queue-stat" id="queueStat">0 images</div>
+      </div>
+      <div class="queue" id="queue">
+        <div class="queue-empty" id="queueEmpty">
+          <span>🖼️</span>
+          <p>Your cutouts appear here. Click one to edit &amp; download.</p>
+        </div>
+      </div>
+      <div class="side-card-foot">
+        <button id="addMoreBtn" class="soft-btn full">+ Add images</button>
+        <button id="downloadAllBtn" class="primary-btn full" disabled>⬇ Download all (.zip)</button>
+        <button id="clearBtn" class="ghost-btn full">Clear queue</button>
+      </div>
+    </div>
+
+    <div class="side-card compact">
+      <h2>Why Cutout Studio</h2>
+      <ul class="how">
+        <li><b>Private by design</b> — the AI runs on your device. Images never touch a server.</li>
+        <li><b>Studio-quality edges</b> — neural model for hair &amp; fine detail, plus a manual touch-up brush.</li>
+        <li><b>Any background</b> — transparent, colour, gradient, your own photo, or a blur — with drop shadows.</li>
+        <li><b>Sell-ready exports</b> — one-click marketplace sizes (Amazon, LinkedIn, Instagram) &amp; batch ZIP.</li>
+      </ul>
+    </div>
+  </aside>
+</main>
+
+<div id="toast" class="toast"></div>
+<div id="veil" class="veil hidden"><div class="spinner"></div><span id="veilText">Loading…</span></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
