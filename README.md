@@ -1,6 +1,6 @@
 # ✂️ Cutout Studio — AI Background Remover
 
-**Live demo → https://cutout-studio.vercel.app**
+**Live demo → https://cj-cutout-studio.vercel.app**
 
 Remove image backgrounds **100% in the browser** — the AI segmentation model runs on the
 user's device, so **no image is ever uploaded**. That privacy angle is the product's main
